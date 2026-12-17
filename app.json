@@ -1,0 +1,1 @@
+{"expo":{"name":"CheckFlow","slug":"checkflow","plugins":["expo-secure-store"],"android":{"package":"app.checkflow.employee"},"ios":{"bundleIdentifier":"app.checkflow.employee"}}}
