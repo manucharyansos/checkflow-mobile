@@ -174,7 +174,12 @@ export default function App() {
                     answers[i].value === "no" ? "#c43c38" : "#62728b",
                   )}
                 </View>
-                {answers[i].value === "no" && (
+                {btn(
+                  "Չի կիրառվում",
+                  () => change(i, { value: "na" }),
+                  answers[i].value === "na" ? "#9d6106" : "#62728b",
+                )}
+                {["no", "na"].includes(answers[i].value) && (
                   <TextInput
                     multiline
                     style={input}
@@ -188,7 +193,7 @@ export default function App() {
             {btn("Պահել սևագիրը", () => send("save"), "#526683")}
             {btn("Ուղարկել հաստատման", () =>
               answers.some(
-                (a) => !a.value || (a.value === "no" && !a.note?.trim()),
+                (a) => !a.value || (a.value !== "yes" && !a.note?.trim()),
               )
                 ? Alert.alert("Լրացրու բոլոր կետերը և խնդիրների պատճառները")
                 : send("submit"),
