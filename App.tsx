@@ -31,7 +31,144 @@ const title = {
   color: "#11244a",
   marginVertical: 16,
 };
+function Personal({ me, call, busy, close }) {
+  const [name, N] = useState(me.name),
+    [email, E] = useState(me.email),
+    [password, P] = useState(""),
+    [current_password, C] = useState("");
+  return (
+    <View>
+      <Text style={title}>Իմ էջը</Text>
+      <Text>Անուն</Text>
+      <TextInput style={input} value={name} onChangeText={N} />
+      <Text>Էլ․ փոստ</Text>
+      <TextInput
+        style={input}
+        value={email}
+        autoCapitalize="none"
+        onChangeText={E}
+      />
+      <Text>Նոր գաղտնաբառ (ըստ ցանկության)</Text>
+      <TextInput
+        secureTextEntry
+        style={input}
+        value={password}
+        onChangeText={P}
+      />
+      <Text>Գործող գաղտնաբառ՝ էլ․ փոստը կամ գաղտնաբառը փոխելիս</Text>
+      <TextInput
+        secureTextEntry
+        style={input}
+        value={current_password}
+        onChangeText={C}
+      />
+      <Pressable
+        disabled={busy}
+        onPress={() =>
+          call("users/" + me.id, { name, email, password, current_password })
+        }
+      >
+        <Text style={title}>Պահել</Text>
+      </Pressable>
+      <Pressable onPress={close}>
+        <Text style={title}>Հետ</Text>
+      </Pressable>
+    </View>
+  );
+}
+function Register({ state, start }) {
+  const [form, select] = useState(0);
+  const forms = Array.from(
+    new Map<number, any>(state.grid.map((r) => [r.form_id, r])).values(),
+  );
+  const active = forms.find((f) => f.form_id === form) || forms[0];
+  if (!active) return <Text>Ստուգումներ չկան</Text>;
+  const rows = state.grid.filter((r) => r.form_id === active.form_id);
+  const qs = Array.from(new Set<string>(rows.flatMap((r) => r.items)));
+  const box = {
+    width: 155,
+    padding: 10,
+    borderColor: "#dae2f3",
+    borderWidth: 1,
+    backgroundColor: "#fff",
+  };
+  return (
+    <View>
+      <Text style={title}>Ամսական աղյուսակ</Text>
+      <ScrollView horizontal>
+        {forms.map((f) => (
+          <Pressable
+            key={f.form_id}
+            onPress={() => select(f.form_id)}
+            style={box}
+          >
+            <Text style={{ color: f === active ? "#165de2" : "#425570" }}>
+              {f.site} · {f.phase}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      <ScrollView horizontal>
+        <View>
+          <View style={{ flexDirection: "row" }}>
+            <Text style={box}>Օր / աշխատակից</Text>
+            {qs.map((q) => (
+              <Text key={q} style={box}>
+                {q}
+              </Text>
+            ))}
+          </View>
+          {rows.map((r) => {
+            const mine =
+              r.assignee === state.me.id &&
+              ["pending", "draft", "returned"].includes(r.status);
+            const name =
+              state.users.find((u) => u.id === r.assignee)?.name ||
+              (r.assignee === state.me.id ? state.me.name : "Չկցված");
+            return (
+              <View key={r.id} style={{ flexDirection: "row" }}>
+                <Text style={box}>
+                  {r.day} · {name}
+                </Text>
+                {qs.map((q) => {
+                  const i = r.items.indexOf(q),
+                    a = r.answers?.[i];
+                  return (
+                    <Pressable
+                      key={q}
+                      disabled={i < 0 || !mine}
+                      style={[
+                        box,
+                        mine && i >= 0 && { backgroundColor: "#deefff" },
+                      ]}
+                      onPress={() => start(r)}
+                    >
+                      <Text>
+                        {i < 0
+                          ? "—"
+                          : { yes: "Այո", no: "Ոչ", na: "Չի կիրառվում" }[
+                              a?.value
+                            ] || (mine ? "Լրացնել" : "Դատարկ")}
+                        {a?.note ? " · " + a.note : ""}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            );
+          })}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
 export default function App() {
+  const [profile, showProfile] = useState(false);
+  const start = (r) => {
+    open(r);
+    edit(r.answers || r.items.map(() => ({ value: null, note: "" })));
+  };
+
   const [state, set] = useState<any>(),
     [email, user] = useState(""),
     [password, pass] = useState(""),
@@ -53,6 +190,7 @@ export default function App() {
     if (response.status === 401) {
       await SecureStore.deleteItemAsync("session");
       set(null);
+      showProfile(false);
       open(null);
     }
     const result = await response.json();
@@ -68,6 +206,7 @@ export default function App() {
         } finally {
           await SecureStore.deleteItemAsync("session");
           set(null);
+          showProfile(false);
           open(null);
         }
         return;
@@ -80,6 +219,7 @@ export default function App() {
         }
       }
       set(await request("state"));
+      showProfile(false);
       open(null);
     } catch (e) {
       Alert.alert("CheckFlow", e.message);
@@ -148,6 +288,13 @@ export default function App() {
             />
             {btn("Մուտք գործել", () => call("login", { email, password }))}
           </View>
+        ) : profile ? (
+          <Personal
+            me={state.me}
+            busy={busy}
+            call={call}
+            close={() => showProfile(false)}
+          />
         ) : run ? (
           <View>
             <Text style={title}>
@@ -202,7 +349,11 @@ export default function App() {
           </View>
         ) : (
           <View>
-            <Text style={title}>Իմ ստուգումները</Text>
+            {btn("Իմ էջը", () => showProfile(true))}
+            {state.grid && <Register state={state} start={start} />}
+            <Text style={title}>
+              {state.lead ? "Սեկցիայի ստուգումներ" : "Իմ ստուգումները"}
+            </Text>
             <Text>
               {state.me.name} · {state.day}
             </Text>
@@ -222,6 +373,7 @@ export default function App() {
                   }
                 </Text>
                 {["pending", "returned", "draft"].includes(r.status) &&
+                  r.assignee === state.me.id &&
                   (!r.author || r.author === state.me.id) &&
                   btn("Լրացնել", () => {
                     open(r);
