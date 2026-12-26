@@ -1,1 +1,25 @@
-{"expo":{"name":"CheckFlow","slug":"checkflow","plugins":["expo-secure-store"],"android":{"package":"app.checkflow.employee"},"ios":{"bundleIdentifier":"app.checkflow.employee"}}}
+{
+  "expo": {
+    "name": "CheckFlow",
+    "slug": "checkflow",
+    "plugins": [
+      "expo-secure-store"
+    ],
+    "android": {
+      "package": "app.checkflow.employee",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "app.checkflow.employee"
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    }
+  }
+}
